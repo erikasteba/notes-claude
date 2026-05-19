@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Notes</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f4f0;
+            color: #1a1a1a;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #1a1a1a;
+            color: #fff;
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        header span {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Flash message */
+        .flash {
+            background: #d4f5d4;
+            border: 1px solid #a8e6a8;
+            color: #1e6e1e;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* Add note section */
+        .add-section {
+            margin-bottom: 2rem;
+        }
+
+        .add-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #fff;
+            border: 2px dashed #d0cfc9;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            width: 100%;
+            font-size: 0.95rem;
+            color: #666;
+            transition: border-color 0.15s, color 0.15s;
+        }
+
+        .add-toggle:hover {
+            border-color: #1a1a1a;
+            color: #1a1a1a;
+        }
+
+        .add-toggle svg { flex-shrink: 0; }
+
+        .add-form-wrap {
+            display: none;
+            background: #fff;
+            border: 1px solid #e0dedd;
+            border-radius: 10px;
+            padding: 1.25rem;
+        }
+
+        .add-form-wrap.open { display: block; }
+
+        /* Forms */
+        .form-group { margin-bottom: 0.9rem; }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 0.6rem 0.85rem;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: #fafaf9;
+            color: #1a1a1a;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            resize: vertical;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: #1a1a1a;
+            box-shadow: 0 0 0 3px rgba(26,26,26,0.08);
+            background: #fff;
+        }
+
+        .error-msg {
+            color: #c0392b;
+            font-size: 0.8rem;
+            margin-top: 0.3rem;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 0.55rem 1.1rem;
+            border: none;
+            border-radius: 7px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: opacity 0.15s, background 0.15s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+
+        .btn-primary { background: #1a1a1a; color: #fff; }
+        .btn-danger  { background: #e74c3c; color: #fff; }
+        .btn-ghost   {
+            background: transparent;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+
+        /* Notes list */
+        .notes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .notes-header h2 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #888;
+        }
+
+        .notes-count {
+            background: #e8e7e3;
+            color: #555;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #aaa;
+            font-size: 0.95rem;
+        }
+
+        .empty-state svg { display: block; margin: 0 auto 1rem; opacity: 0.3; }
+
+        /* Note card */
+        .note-card {
+            background: #fff;
+            border: 1px solid #e0dedd;
+            border-radius: 10px;
+            margin-bottom: 0.85rem;
+            overflow: hidden;
+            transition: box-shadow 0.15s;
+        }
+
+        .note-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+
+        .note-view {
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .note-body { flex: 1; min-width: 0; }
+
+        .note-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .note-content {
+            font-size: 0.88rem;
+            color: #555;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .note-meta {
+            font-size: 0.75rem;
+            color: #bbb;
+            margin-top: 0.4rem;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 0.35rem;
+            flex-shrink: 0;
+        }
+
+        .btn-icon {
+            background: none;
+            border: 1px solid #e0dedd;
+            border-radius: 6px;
+            cursor: pointer;
+            padding: 0.35rem 0.5rem;
+            color: #888;
+            display: flex;
+            align-items: center;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .btn-icon:hover { background: #f5f4f0; color: #1a1a1a; }
+        .btn-icon.delete:hover { background: #fdecea; color: #c0392b; border-color: #f5b7b1; }
+
+        /* Edit form (inline inside card) */
+        .note-edit-form {
+            display: none;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid #f0efeb;
+            background: #fafaf9;
+        }
+
+        .note-edit-form.open { display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📝 Notes</h1>
+    <span>All notes in one place</span>
+</header>
+
+<div class="container">
+
+    <!-- Flash message -->
+    <div class="flash" th:if="${successMessage}" th:text="${successMessage}"></div>
+
+    <!-- Add Note -->
+    <div class="add-section">
+        <button class="add-toggle" id="addToggle" onclick="toggleAddForm()">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add a new note
+        </button>
+
+        <div class="add-form-wrap" id="addFormWrap"
+             th:classappend="${showAddForm} ? 'open' : ''">
+            <form th:action="@{/notes}" th:object="${newNote}" method="post">
+                <div class="form-group">
+                    <label for="newTitle">Title *</label>
+                    <input type="text" id="newTitle" th:field="*{title}" placeholder="Note title…"/>
+                    <div class="error-msg" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+                </div>
+                <div class="form-group">
+                    <label for="newContent">Content</label>
+                    <textarea id="newContent" th:field="*{content}" rows="4" placeholder="Write your note…"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save note</button>
+                    <button type="button" class="btn btn-ghost" onclick="toggleAddForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notes List -->
+    <div class="notes-header">
+        <h2>Your Notes</h2>
+        <span class="notes-count" th:text="${notes.size()}">0</span>
+    </div>
+
+    <div th:if="${notes.isEmpty()}" class="empty-state">
+        <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z"/>
+        </svg>
+        No notes yet. Add your first one above!
+    </div>
+
+    <div th:each="note : ${notes}" class="note-card">
+        <!-- View mode -->
+        <div class="note-view" th:id="'view-' + ${note.id}">
+            <div class="note-body">
+                <div class="note-title" th:text="${note.title}">Title</div>
+                <div class="note-content" th:if="${note.content != null and !note.content.isEmpty()}"
+                     th:text="${note.content}">Content</div>
+                <div class="note-meta"
+                     th:text="'Updated ' + ${#temporals.format(note.updatedAt, 'dd MMM yyyy, HH:mm')}">
+                </div>
+            </div>
+            <div class="note-actions">
+                <!-- Edit button -->
+                <button class="btn-icon" title="Edit"
+                        th:onclick="'toggleEdit(' + ${note.id} + ')'">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                </button>
+                <!-- Delete button -->
+                <form th:action="@{/notes/{id}/delete(id=${note.id})}" method="post"
+                      onsubmit="return confirm('Delete this note?')">
+                    <button type="submit" class="btn-icon delete" title="Delete">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                            <path d="M10 11v6M14 11v6"/>
+                            <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit form (inline) -->
+        <div class="note-edit-form" th:id="'edit-' + ${note.id}"
+             th:classappend="${editingId != null and editingId == note.id} ? 'open' : ''">
+            <form th:action="@{/notes/{id}/update(id=${note.id})}" method="post">
+                <div class="form-group">
+                    <label th:for="'title-' + ${note.id}">Title *</label>
+                    <input type="text" th:id="'title-' + ${note.id}" name="title"
+                           th:value="${note.title}" required/>
+                </div>
+                <div class="form-group">
+                    <label th:for="'content-' + ${note.id}">Content</label>
+                    <textarea th:id="'content-' + ${note.id}" name="content"
+                              rows="4" th:text="${note.content}"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <button type="button" class="btn btn-ghost"
+                            th:onclick="'toggleEdit(' + ${note.id} + ')'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function toggleAddForm() {
+        const wrap = document.getElementById('addFormWrap');
+        const toggle = document.getElementById('addToggle');
+        const isOpen = wrap.classList.toggle('open');
+        toggle.style.display = isOpen ? 'none' : 'flex';
+    }
+
+    function toggleEdit(id) {
+        const editEl = document.getElementById('edit-' + id);
+        const viewEl = document.getElementById('view-' + id);
+        const isOpen = editEl.classList.toggle('open');
+        viewEl.style.opacity = isOpen ? '0.4' : '1';
+        viewEl.style.pointerEvents = isOpen ? 'none' : '';
+    }
+
+    // Auto-open add form if there were validation errors
+    document.addEventListener('DOMContentLoaded', function () {
+        const wrap = document.getElementById('addFormWrap');
+        if (wrap && wrap.classList.contains('open')) {
+            document.getElementById('addToggle').style.display = 'none';
+        }
+        // Auto-dismiss flash after 3s
+        const flash = document.querySelector('.flash');
+        if (flash) setTimeout(() => flash.style.display = 'none', 3000);
+    });
+</script>
+
+</body>
+</html>
